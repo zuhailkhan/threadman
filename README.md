@@ -39,6 +39,26 @@ Each script downloads the latest release for your platform, checks it against th
 | `THREADMAN_INSTALL_DIR` | Install to this folder instead |
 | `THREADMAN_NO_MODIFY_PATH=1` | Windows only: leave `PATH` alone |
 
+### Uninstall
+
+On Linux and macOS:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/zuhailkhan/threadman/master/uninstall.sh | sh
+```
+
+On Windows, in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/zuhailkhan/threadman/master/uninstall.ps1 | iex
+```
+
+This removes a threadman that the install script installed. It first takes threadman's hooks out of Claude Code, OpenCode and pi, so those tools don't keep calling a command that is gone, then deletes the program; on Windows it also takes the folder off your `PATH`.
+
+Your conversation database and settings are kept, in `~/.local/share/threadman` and `~/.config/threadman`. Set `THREADMAN_PURGE=1` to delete those too, along with any API key threadman stored in the system keyring. The database is the only copy of conversations their tools have since deleted.
+
+If you installed threadman another way, run `threadman setup-hooks --remove` before deleting it.
+
 ### Download a binary
 
 Prebuilt binaries for Linux (amd64, arm64), macOS (Apple Silicon, Intel) and Windows (amd64) are on the [releases page](https://github.com/zuhailkhan/threadman/releases). Download the archive for your platform, extract it, and put `threadman` somewhere on your `PATH`. On Windows you can also download the bare `.exe` instead of the zip. Check it with `threadman --version`. Each release has a `checksums.txt` with SHA-256 sums.
@@ -135,6 +155,9 @@ threadman llm test
 
 # Install per-response ingestion hooks for Claude Code, OpenCode and pi (--provider to configure just one)
 threadman setup-hooks
+
+# Take those hooks out again
+threadman setup-hooks --remove
 ```
 
 `setup-hooks` adds a `Stop` hook to `~/.claude/settings.json`, an OpenCode plugin at `~/.config/opencode/plugins/threadman.ts`, and a pi extension at `~/.pi/agent/extensions/threadman.ts`. All three call `threadman ingest`, which reads a hook payload from stdin; you normally don't run it yourself.
