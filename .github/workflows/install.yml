@@ -1,0 +1,100 @@
+name: Install scripts
+
+# Runs install.sh and install.ps1 against the latest release on each platform
+# they support, whenever they change. A weekly run catches a release whose
+# assets the scripts can no longer find.
+on:
+  pull_request:
+    paths: ["install.sh", "install.ps1", ".github/workflows/install.yml"]
+  push:
+    branches: [master]
+    paths: ["install.sh", "install.ps1", ".github/workflows/install.yml"]
+  schedule:
+    - cron: "17 6 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck
+        run: shellcheck install.sh
+      - name: Runs under dash
+        run: dash -n install.sh
+
+  unix:
+    name: install.sh (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # linux/amd64, linux/arm64, darwin/arm64, darwin/amd64
+        runner: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the latest release, piped as documented
+        run: cat install.sh | sh
+      - name: Run it
+        run: |
+          "$HOME/.local/bin/threadman" --version
+      - name: Install a pinned release over it, into another folder
+        env:
+          THREADMAN_VERSION: v0.2.2
+          THREADMAN_INSTALL_DIR: ${{ runner.temp }}/tm
+        run: |
+          sh install.sh
+          "$THREADMAN_INSTALL_DIR/threadman" --version | grep -F v0.2.2
+      - name: A release that does not exist fails
+        env:
+          THREADMAN_VERSION: v0.0.0-missing
+        run: |
+          if sh install.sh; then echo "expected a failure"; exit 1; fi
+
+  windows:
+    name: install.ps1 (${{ matrix.shell }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [pwsh, powershell]
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the latest release, piped as documented
+        run: Get-Content -Raw install.ps1 | Invoke-Expression
+      - name: Run it, and check it was added to the user PATH
+        run: |
+          $dir = Join-Path $env:LOCALAPPDATA 'Programs\threadman'
+          & (Join-Path $dir 'threadman.exe') --version
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $userPath = [Environment]::GetEnvironmentVariable('Path', 'User') -split ';'
+          if ($userPath -notcontains $dir) { throw "$dir is not on the user PATH" }
+      - name: Install again, and check the PATH entry is not repeated
+        run: |
+          Get-Content -Raw install.ps1 | Invoke-Expression
+          $dir = Join-Path $env:LOCALAPPDATA 'Programs\threadman'
+          $n = @([Environment]::GetEnvironmentVariable('Path', 'User') -split ';' | Where-Object { $_ -eq $dir }).Count
+          if ($n -ne 1) { throw "PATH has $n entries for $dir" }
+      - name: Install a pinned release into another folder, leaving PATH alone
+        env:
+          THREADMAN_VERSION: v0.2.2
+          THREADMAN_INSTALL_DIR: ${{ runner.temp }}\tm
+          THREADMAN_NO_MODIFY_PATH: "1"
+        run: |
+          Get-Content -Raw install.ps1 | Invoke-Expression
+          $v = & "$env:THREADMAN_INSTALL_DIR\threadman.exe" --version
+          if ($v -notmatch 'v0\.2\.2') { throw "got $v" }
+          if (([Environment]::GetEnvironmentVariable('Path', 'User') -split ';') -contains $env:THREADMAN_INSTALL_DIR) { throw 'PATH was modified' }
+      - name: A release that does not exist fails
+        env:
+          THREADMAN_VERSION: v0.0.0-missing
+          THREADMAN_NO_MODIFY_PATH: "1"
+        run: |
+          $failed = $false
+          try { Get-Content -Raw install.ps1 | Invoke-Expression } catch { $failed = $true }
+          if (-not $failed) { throw 'expected a failure' }
