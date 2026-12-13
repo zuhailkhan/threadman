@@ -1,0 +1,4 @@
+# The install scripts are fetched raw and piped to a shell, so their line
+# endings must not depend on who checked them out.
+install.sh text eol=lf
+install.ps1 text eol=lf
