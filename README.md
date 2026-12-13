@@ -4,7 +4,7 @@ Continue a Claude Code conversation in Codex, OpenCode or pi, or the other way r
 
 threadman is a terminal app for the conversations your AI coding tools keep on disk. It lists every thread from Claude Code, Codex, OpenCode, pi and Antigravity in one place, searches them, and hands any of them to another tool as a native session.
 
-<img width="1128" height="718" alt="threadman-demo" src="https://github.com/user-attachments/assets/6e33d795-b433-4c42-b371-d0cea9fa6a5d" />
+<img width="1228" height="856" alt="threadman-demo-v0 3 0" src="https://github.com/user-attachments/assets/1195b792-ee19-4ddf-ae98-518cea06089d" />
 
 ## Why
 
