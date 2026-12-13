@@ -112,3 +112,62 @@ func TestResolveNoProject(t *testing.T) {
 		}
 	}
 }
+
+func TestMatcher(t *testing.T) {
+	f := newFixture(t)
+	p, ok := Resolve(f.repo)
+	if !ok {
+		t.Fatal("repo not resolved")
+	}
+	m := NewMatcher(p)
+	cases := []struct {
+		workspace string
+		want      bool
+	}{
+		{f.repo, true},
+		{filepath.Join(f.repo, "internal", "tui"), true},
+		{filepath.Join(f.repo, "deleted", "dir"), true},
+		{f.worktree, true},
+		{filepath.Join(f.gone, "sub"), true},
+		{filepath.Join(f.base, "link"), true},
+		{filepath.Join(f.base, "elsewhere", "threadman"), false},
+		{filepath.Join(f.base, "threadman-old"), false},
+		{filepath.Join(f.base, "threadman-older", "x"), false},
+		{filepath.Join(f.base, "plain"), false},
+		{"", false},
+	}
+	for _, c := range cases {
+		if got := m.Match(c.workspace); got != c.want {
+			t.Errorf("Match(%q) = %v, want %v", c.workspace, got, c.want)
+		}
+	}
+}
+
+func TestMatcherCachesResults(t *testing.T) {
+	f := newFixture(t)
+	p, _ := Resolve(f.repo)
+	m := NewMatcher(p)
+	ws := filepath.Join(f.repo, "internal", "tui")
+	if !m.Match(ws) {
+		t.Fatal("expected match")
+	}
+	if err := os.RemoveAll(filepath.Join(f.repo, ".git")); err != nil {
+		t.Fatal(err)
+	}
+	if !m.Match(ws) {
+		t.Error("second Match should come from the cache")
+	}
+}
+
+func TestFromWorkingDir(t *testing.T) {
+	f := newFixture(t)
+	t.Chdir(filepath.Join(f.repo, "internal"))
+	m := FromWorkingDir()
+	if m == nil || m.Project().Name != "threadman" {
+		t.Fatalf("FromWorkingDir in repo = %+v", m)
+	}
+	t.Chdir(filepath.Join(f.base, "plain"))
+	if m := FromWorkingDir(); m != nil {
+		t.Errorf("FromWorkingDir outside a repo = %+v, want nil", m.Project())
+	}
+}
