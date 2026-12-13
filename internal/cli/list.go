@@ -16,6 +16,7 @@ import (
 
 func newListCmd(svc *syncsvc.Service) *cobra.Command {
 	var provider string
+	var all bool
 
 	cmd := &cobra.Command{
 		Use:   "list",
@@ -26,6 +27,7 @@ func newListCmd(svc *syncsvc.Service) *cobra.Command {
 			if err != nil {
 				return err
 			}
+			threads = applyScope(threads, scopeFor(all), os.Stderr)
 
 			home := homeDir()
 			w := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
@@ -46,6 +48,7 @@ func newListCmd(svc *syncsvc.Service) *cobra.Command {
 	}
 
 	cmd.Flags().StringVar(&provider, "provider", "", "filter by provider name")
+	cmd.Flags().BoolVar(&all, "all", false, "show threads from every project, not just the current repository")
 	return cmd
 }
 
