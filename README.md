@@ -47,6 +47,8 @@ go build -o threadman ./cmd/threadman
 threadman
 ```
 
+<img width="1667" height="1251" alt="Screenshot 2026-12-14 032914" src="https://github.com/user-attachments/assets/520faa60-1895-49a0-813f-8f921dd50963" />
+
 The first run asks which tools to import conversations from. After that:
 
 - `/` searches titles and message text, and Enter opens a thread.
