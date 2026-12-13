@@ -72,6 +72,9 @@
         # Also takes an API key out of Windows Credential Manager, if one was stored.
         Invoke-Threadman 'llm', 'clear' | Out-Null
     }
+    # Those were the last programs run. Don't leave a failed hook removal,
+    # which has been reported above, as the caller's exit code.
+    $global:LASTEXITCODE = 0
 
     try {
         Remove-Item -Force $exe
