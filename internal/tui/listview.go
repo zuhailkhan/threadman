@@ -502,6 +502,9 @@ func (m Model) viewList() string {
 	// left pane
 	left := make([]string, 0, bodyH)
 	search := &row{}
+	if m.scoped && m.scope != nil {
+		search.add(styleAccent, " ws:"+m.scope.Project().Name)
+	}
 	switch {
 	case m.state == stateSearch:
 		search.add(styleCursor, " / ").add(styleBold, m.query).add(styleCursor, "▏")
@@ -510,7 +513,7 @@ func (m Model) viewList() string {
 	default:
 		search.add(styleFaint, " / search titles and messages")
 	}
-	if m.query != "" || m.toolFilter != "" {
+	if m.query != "" || m.toolFilter != "" || m.scoped {
 		count := (&row{}).add(styleFaint, fmt.Sprintf("%d of %d ", len(m.filteredGroups), len(m.groups)))
 		left = append(left, spread(search, count, listW))
 	} else {
@@ -545,6 +548,8 @@ func (m Model) viewList() string {
 			msg = "   No threads match. Esc clears the search."
 		case m.toolFilter != "":
 			msg = "   No threads in " + domain.ProviderLabel(m.toolFilter) + ". Tab switches tools."
+		case m.scoped && m.scope != nil:
+			msg = "   No threads in " + m.scope.Project().Name + " yet."
 		}
 		left = append(left, styleHint.Render(msg))
 	}
