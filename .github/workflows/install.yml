@@ -143,13 +143,14 @@ jobs:
       fail-fast: false
       matrix:
         runner: [ubuntu-latest, macos-latest]
-    env:
-      THREADMAN_INSTALL_DIR: ${{ runner.temp }}/tm
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      # The runner context can't be used in a job's env, so set it here.
+      - name: Choose an install folder
+        run: echo "THREADMAN_INSTALL_DIR=$RUNNER_TEMP/tm" >> "$GITHUB_ENV"
       - name: Build, and set up hooks next to someone else's
         run: |
           mkdir -p "$THREADMAN_INSTALL_DIR" "$HOME/.claude" "$HOME/.config/threadman"
@@ -193,13 +194,14 @@ jobs:
     defaults:
       run:
         shell: ${{ matrix.shell }}
-    env:
-      THREADMAN_INSTALL_DIR: ${{ runner.temp }}\tm
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      # The runner context can't be used in a job's env, so set it here.
+      - name: Choose an install folder
+        run: Add-Content -Path $env:GITHUB_ENV -Value "THREADMAN_INSTALL_DIR=$env:RUNNER_TEMP\tm"
       - name: Build, and set up hooks next to someone else's
         run: |
           New-Item -ItemType Directory -Force $env:THREADMAN_INSTALL_DIR, "$env:USERPROFILE\.claude", "$env:USERPROFILE\.config\threadman" | Out-Null
