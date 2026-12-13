@@ -10,6 +10,7 @@ import (
 	"github.com/zuhailkhan/threadman/internal/handoff"
 	"github.com/zuhailkhan/threadman/internal/llm"
 	"github.com/zuhailkhan/threadman/internal/ports"
+	"github.com/zuhailkhan/threadman/internal/project"
 	"github.com/zuhailkhan/threadman/internal/providers/antigravity"
 	"github.com/zuhailkhan/threadman/internal/providers/claude"
 	"github.com/zuhailkhan/threadman/internal/providers/codex"
@@ -64,7 +65,7 @@ func main() {
 	}
 
 	if err := cli.Execute(svc, cfgPath, func() {
-		m := tui.New(svc, dbPath, writers, handoff.NewSummarizer(cfgPath))
+		m := tui.New(svc, dbPath, writers, handoff.NewSummarizer(cfgPath), project.FromWorkingDir())
 		p := tea.NewProgram(m, tea.WithAltScreen())
 		if _, err := p.Run(); err != nil {
 			fmt.Fprintf(os.Stderr, "error: %v\n", err)

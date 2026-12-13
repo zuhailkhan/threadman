@@ -17,6 +17,7 @@ import (
 	"github.com/zuhailkhan/threadman/internal/handoff"
 	"github.com/zuhailkhan/threadman/internal/hooks"
 	"github.com/zuhailkhan/threadman/internal/ports"
+	"github.com/zuhailkhan/threadman/internal/project"
 	syncsvc "github.com/zuhailkhan/threadman/internal/sync"
 )
 
@@ -129,6 +130,8 @@ type Model struct {
 	merging bool
 	// toolFilter limits the list to one tool's conversations; "" shows all.
 	toolFilter string
+	scope      *project.Matcher
+	scoped     bool
 	// listTop is the first line of the list on screen.
 	listTop int
 	// help shows the full key list over the current screen.
@@ -198,7 +201,7 @@ func buildGroups(threads []domain.Thread) []ThreadGroup {
 
 var providerLabels = domain.ProviderLabels
 
-func New(svc *syncsvc.Service, dbPath string, writers []ports.ThreadWriter, summarizer *handoff.Summarizer) Model {
+func New(svc *syncsvc.Service, dbPath string, writers []ports.ThreadWriter, summarizer *handoff.Summarizer, scope *project.Matcher) Model {
 	providers := make([]onboardingProvider, 0)
 	for _, name := range svc.ProviderNames() {
 		label := providerLabels[name]
@@ -209,7 +212,7 @@ func New(svc *syncsvc.Service, dbPath string, writers []ports.ThreadWriter, summ
 	}
 	ch := make(chan struct{}, 1)
 	go watchDB(dbPath, ch)
-	return Model{svc: svc, dbChanges: ch, onboardingProviders: providers, writers: writers, summarizer: summarizer, llmChecking: true, onboardingHooks: true}
+	return Model{svc: svc, dbChanges: ch, onboardingProviders: providers, writers: writers, summarizer: summarizer, llmChecking: true, onboardingHooks: true, scope: scope, scoped: scope != nil}
 }
 
 func watchDB(path string, ch chan<- struct{}) {
@@ -688,6 +691,8 @@ func (m *Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.cycleToolFilter(1)
 		case "shift+tab":
 			m.cycleToolFilter(-1)
+		case "ctrl+a":
+			m.toggleScope()
 		case "enter":
 			if len(m.filteredGroups) > 0 {
 				g := m.filteredGroups[m.cursor]
@@ -784,6 +789,8 @@ func (m *Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.listTop = 0
 		case "enter":
 			m.state = stateList
+		case "ctrl+a":
+			m.toggleScope()
 		case "backspace":
 			if len(m.query) > 0 {
 				m.query = m.query[:len(m.query)-1]

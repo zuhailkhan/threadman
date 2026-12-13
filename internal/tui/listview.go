@@ -11,6 +11,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/zuhailkhan/threadman/internal/conversation"
 	"github.com/zuhailkhan/threadman/internal/domain"
+	"github.com/zuhailkhan/threadman/internal/project"
 )
 
 // The list shows a preview pane beside it when the terminal is this wide.
@@ -258,6 +259,25 @@ func (m *Model) cycleToolFilter(step int) {
 	m.listTop = 0
 }
 
+func (m *Model) toggleScope() {
+	if m.scope == nil {
+		return
+	}
+	m.scoped = !m.scoped
+	m.applyFilter()
+	m.cursor = 0
+	m.listTop = 0
+}
+
+func inScope(g ThreadGroup, s *project.Matcher) bool {
+	for _, t := range g.Members {
+		if s.Match(t.WorkspacePath) {
+			return true
+		}
+	}
+	return false
+}
+
 func inTool(g ThreadGroup, tool string) bool {
 	for _, t := range groupTools(g) {
 		if t.name == tool {
@@ -314,6 +334,9 @@ func groupMatches(g ThreadGroup, q string) bool {
 func (m *Model) applyFilter() {
 	m.filteredGroups = make([]ThreadGroup, 0, len(m.groups))
 	for _, g := range m.groups {
+		if m.scoped && m.scope != nil && !inScope(g, m.scope) {
+			continue
+		}
 		if m.toolFilter != "" && !inTool(g, m.toolFilter) {
 			continue
 		}
