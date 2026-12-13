@@ -1,10 +1,58 @@
 # threadman
 
-`threadman` is a terminal interface for managing AI conversation threads across Claude Code, OpenCode, pi, Antigravity and Codex — browse, search, and hand off a conversation from one provider to another.
+Continue a Claude Code conversation in Codex, OpenCode or pi, or the other way round, without starting over.
 
-threadman reads the session files your CLIs already write and indexes them into a SQLite database at `~/.local/share/threadman/threads.db`. The only network calls it makes are to the summarization LLM you configure for summary handoffs; with a local model, nothing leaves your machine.
+threadman is a terminal app for the conversations your AI coding tools keep on disk. It lists every thread from Claude Code, Codex, OpenCode, pi and Antigravity in one place, searches them, and hands any of them to another tool as a native session.
 
-That database is a durable copy. When a tool deletes a session, for example when Claude Code clears out old ones, threadman keeps the conversation: it stays readable and searchable, marked as deleted in that tool, and can be handed off to continue it in a new session.
+<img width="1128" height="718" alt="threadman-demo" src="https://github.com/user-attachments/assets/6e33d795-b433-4c42-b371-d0cea9fa6a5d" />
+
+## Why
+
+- **You hit a usage limit, or want another model's take.** Open a conversation, press `h`, and it continues in a different tool, as the full transcript or as an LLM-written summary.
+- **Your history disappears.** Claude Code clears out old sessions. threadman keeps its own copy, so those conversations stay readable and searchable, and can still be continued in a new session.
+- **One task ends up spread over several sessions.** Select the threads and merge them into one new session that opens with an LLM-written brief of each.
+- **You can't find the conversation you need.** Search titles and message text across every tool at once. Inside a git repository you see that repository's threads; Ctrl+A shows every project.
+- **You don't want your conversations uploaded.** threadman reads the session files your CLIs already write and indexes them into a SQLite database at `~/.local/share/threadman/threads.db`. The only network calls it makes are to the LLM you configure for summary handoffs; with a local model, nothing leaves your machine.
+
+## Installation
+
+### Download a binary
+
+Prebuilt binaries for Linux (amd64, arm64), macOS (Apple Silicon, Intel) and Windows (amd64) are on the [releases page](https://github.com/zuhailkhan/threadman/releases). Download the archive for your platform, extract it, and put `threadman` somewhere on your `PATH`. On Windows you can also download the bare `.exe` instead of the zip. Check it with `threadman --version`. Each release has a `checksums.txt` with SHA-256 sums.
+
+The binaries are not code-signed. On macOS, clear the quarantine flag after extracting with `xattr -d com.apple.quarantine threadman`. On Windows, SmartScreen may warn the first time you run it.
+
+### With Go
+
+```bash
+go install github.com/zuhailkhan/threadman/cmd/threadman@latest
+```
+
+This installs `threadman` to your Go bin directory (usually `~/go/bin`), which needs to be on your `PATH`. Run the same command to update.
+
+To build from source instead:
+
+```bash
+git clone https://github.com/zuhailkhan/threadman
+cd threadman
+go build -o threadman ./cmd/threadman
+```
+
+> Requires Go 1.26.2 or newer. No C compiler is needed: threadman uses a pure-Go SQLite (`modernc.org/sqlite`).
+
+## Getting started
+
+```bash
+threadman
+```
+
+The first run asks which tools to import conversations from. After that:
+
+- `/` searches titles and message text, and Enter opens a thread.
+- In an open thread, `h` hands it off to another tool, and `r` resumes it in its own.
+- `:` opens the command palette, and `?` lists every key.
+
+Run `threadman setup-hooks` once to have new messages from Claude Code, OpenCode and pi appear as you chat. Without the hooks, press `s` to sync.
 
 ## Features
 
@@ -17,10 +65,6 @@ That database is a durable copy. When a tool deletes a session, for example when
 - **Thread grouping** — threads handed off across providers are grouped into a single row showing each tool's icon; a tool that has deleted its session shows dimmed
 - **Durable history** — conversations survive their tool deleting the session
 - **CLI subcommands** — `sync`, `list`, `search`, `show` for scripting
-
-
-<img width="1128" height="718" alt="threadman-demo" src="https://github.com/user-attachments/assets/6e33d795-b433-4c42-b371-d0cea9fa6a5d" />
-
 
 ## Supported Providers
 
@@ -49,7 +93,8 @@ threadman
 # Sync all providers to local database (--provider claude|opencode for one)
 threadman sync
 
-# List threads, most recently active first (--provider to filter)
+# List threads, most recently active first (--provider to filter).
+# Inside a git repository, list and search cover that repository; --all covers every project
 threadman list
 
 # Search threads
@@ -166,6 +211,7 @@ Press `?` to see every key. The footer shows the most used keys on the current s
 | q / Esc | Quit or go back; Esc in the thread list clears the selection, then the search |
 | / | Search titles and message text |
 | Tab / Shift+Tab | Show one tool's threads, cycling through the tools |
+| Ctrl+A | Show the current repository's threads, or every project's |
 | s | Sync all providers |
 | a | Archive or unarchive selected thread |
 | A | Show or hide archived threads |
@@ -201,32 +247,6 @@ Providers are added one at a time. Planned, in no fixed order:
 - [ ] Qwen Code
 - [ ] Antigravity: handoff target and per-response hook
 - [ ] Codex: per-response hook
-
-## Installation
-
-### Download a binary
-
-Prebuilt binaries for Linux (amd64, arm64), macOS (Apple Silicon, Intel) and Windows (amd64) are on the [releases page](https://github.com/zuhailkhan/threadman/releases). Download the archive for your platform, extract it, and put `threadman` somewhere on your `PATH`. On Windows you can also download the bare `.exe` instead of the zip. Check it with `threadman --version`. Each release has a `checksums.txt` with SHA-256 sums.
-
-The binaries are not code-signed. On macOS, clear the quarantine flag after extracting with `xattr -d com.apple.quarantine threadman`. On Windows, SmartScreen may warn the first time you run it.
-
-### With Go
-
-```bash
-go install github.com/zuhailkhan/threadman/cmd/threadman@latest
-```
-
-This installs `threadman` to your Go bin directory (usually `~/go/bin`), which needs to be on your `PATH`. Run the same command to update.
-
-To build from source instead:
-
-```bash
-git clone https://github.com/zuhailkhan/threadman
-cd threadman
-go build -o threadman ./cmd/threadman
-```
-
-> Requires Go 1.26.2 or newer. No C compiler is needed: threadman uses a pure-Go SQLite (`modernc.org/sqlite`).
 
 ## Project Structure
 
