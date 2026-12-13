@@ -3,13 +3,15 @@ package cli
 import (
 	"context"
 	"fmt"
+	"os"
 
 	"github.com/spf13/cobra"
 	syncsvc "github.com/zuhailkhan/threadman/internal/sync"
 )
 
 func newSearchCmd(svc *syncsvc.Service) *cobra.Command {
-	return &cobra.Command{
+	var all bool
+	cmd := &cobra.Command{
 		Use:   "search <query>",
 		Short: "Search threads by message content",
 		Args:  cobra.ExactArgs(1),
@@ -19,6 +21,7 @@ func newSearchCmd(svc *syncsvc.Service) *cobra.Command {
 			if err != nil {
 				return err
 			}
+			threads = applyScope(threads, scopeFor(all), os.Stderr)
 
 			for _, t := range threads {
 				fmt.Printf("[%-8s] %s\n", t.Provider, t.Title)
@@ -26,4 +29,6 @@ func newSearchCmd(svc *syncsvc.Service) *cobra.Command {
 			return nil
 		},
 	}
+	cmd.Flags().BoolVar(&all, "all", false, "search threads from every project, not just the current repository")
+	return cmd
 }

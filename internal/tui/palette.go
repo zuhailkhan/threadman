@@ -62,6 +62,12 @@ var commands = []command{
 	{title: "Rename thread", key: "n", on: onList, why: needRow},
 	{title: "Archive or unarchive thread", key: "a", on: onList, why: needRow},
 	{title: "Show or hide archived threads", key: "A", on: onList},
+	{title: "Show this project only or all projects", key: "ctrl+a", on: onList, why: func(m Model) string {
+		if m.scope == nil {
+			return "not in a git repo"
+		}
+		return ""
+	}},
 	{title: "Delete thread", key: "d", on: onList, why: needRow},
 	{title: "Sync all tools now", key: "s", on: onList},
 
@@ -182,6 +188,8 @@ func keyFor(k string) tea.KeyMsg {
 		return tea.KeyMsg{Type: tea.KeyEsc}
 	case "tab":
 		return tea.KeyMsg{Type: tea.KeyTab}
+	case "ctrl+a":
+		return tea.KeyMsg{Type: tea.KeyCtrlA}
 	case "space":
 		return tea.KeyMsg{Type: tea.KeySpace, Runes: []rune{' '}}
 	}

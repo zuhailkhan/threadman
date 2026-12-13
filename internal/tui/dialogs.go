@@ -458,7 +458,7 @@ var helpGroups = []struct {
 	title string
 	keys  []keyHint
 }{
-	{"Threads", []keyHint{{"↵", "open"}, {"/", "search"}, {"tab", "next tool"}, {"A", "show archived"}, {"s", "sync now"}}},
+	{"Threads", []keyHint{{"↵", "open"}, {"/", "search"}, {"tab", "next tool"}, {"ctrl+a", "project / all"}, {"A", "show archived"}, {"s", "sync now"}}},
 	{"Act", []keyHint{{"space", "select"}, {"m", "merge"}, {"n", "rename"}, {"a", "archive"}, {"d", "delete"}}},
 	{"Reading", []keyHint{{"j/k", "scroll"}, {"[ ]", "prev/next prompt"}, {"g G", "top/bottom"}, {"h", "hand off"}, {"r", "resume"}}},
 	{"Setup", []keyHint{{":", "all commands"}, {"L", "LLM for summaries"}, {"H", "live hooks"}, {"q", "quit"}}},
@@ -476,7 +476,7 @@ func (m Model) viewHelp(base string) string {
 		for _, g := range helpGroups[start:end] {
 			block := []string{styleFaint.Bold(true).Render(strings.ToUpper(g.title)), ""}
 			for _, k := range g.keys {
-				block = append(block, styleAccent.Render(fmt.Sprintf("%-6s", k.key))+styleHint.Render(k.does))
+				block = append(block, styleAccent.Render(fmt.Sprintf("%-7s", k.key))+styleHint.Render(k.does))
 			}
 			blocks = append(blocks, block)
 			widths = append(widths, colW)
