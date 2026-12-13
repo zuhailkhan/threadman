@@ -1,6 +1,6 @@
 # threadman
 
-Continue a Claude Code conversation in Codex, OpenCode or pi, or the other way round, without starting over.
+Move a coding conversation between Claude Code, Codex, OpenCode and pi, and back again. It stays one conversation: each tool keeps a single session and is sent only the messages it missed.
 
 threadman is a terminal app for the conversations your AI coding tools keep on disk. It lists every thread from Claude Code, Codex, OpenCode, pi and Antigravity in one place, searches them, and hands any of them to another tool as a native session.
 
@@ -8,9 +8,10 @@ threadman is a terminal app for the conversations your AI coding tools keep on d
 
 ## Why
 
-- **You hit a usage limit, or want another model's take.** Open a conversation, press `h`, and it continues in a different tool, as the full transcript or as an LLM-written summary.
-- **Your history disappears.** Claude Code clears out old sessions. threadman keeps its own copy, so those conversations stay readable and searchable, and can still be continued in a new session.
+- **A conversation can move between tools and come back.** When you hit a usage limit or want another model's take, open the conversation and press `h` to continue it in a different tool. Hand it back later and the first tool gets only what was said since, added to the session it already had. threadman shows the whole thing as one timeline, with each turn marked by its tool.
+- **A handoff doesn't have to be the whole transcript.** An LLM you choose, hosted or running locally, writes a brief of the older messages, and the latest ones are kept word for word. That keeps a long conversation small enough to continue.
 - **One task ends up spread over several sessions.** Select the threads and merge them into one new session that opens with an LLM-written brief of each.
+- **Your history disappears.** Claude Code clears out old sessions. threadman keeps its own copy, so those conversations stay readable and searchable, and can still be continued in a new session.
 - **You can't find the conversation you need.** Search titles and message text across every tool at once. Inside a git repository you see that repository's threads; Ctrl+A shows every project.
 - **You don't want your conversations uploaded.** threadman reads the session files your CLIs already write and indexes them into a SQLite database at `~/.local/share/threadman/threads.db`. The only network calls it makes are to the LLM you configure for summary handoffs; with a local model, nothing leaves your machine.
 
