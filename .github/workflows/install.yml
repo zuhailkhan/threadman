@@ -1,14 +1,29 @@
 name: Install scripts
 
-# Runs install.sh and install.ps1 against the latest release on each platform
-# they support, whenever they change. A weekly run catches a release whose
-# assets the scripts can no longer find.
+# Runs the install and uninstall scripts on each platform they support,
+# whenever they or the hook code they call change: against the latest release,
+# and against a threadman built from this commit. A weekly run catches a
+# release whose assets the scripts can no longer find.
 on:
   pull_request:
-    paths: ["install.sh", "install.ps1", ".github/workflows/install.yml"]
+    paths:
+      - "install.sh"
+      - "install.ps1"
+      - "uninstall.sh"
+      - "uninstall.ps1"
+      - "internal/hooks/**"
+      - "internal/cli/setup_hooks.go"
+      - ".github/workflows/install.yml"
   push:
     branches: [master]
-    paths: ["install.sh", "install.ps1", ".github/workflows/install.yml"]
+    paths:
+      - "install.sh"
+      - "install.ps1"
+      - "uninstall.sh"
+      - "uninstall.ps1"
+      - "internal/hooks/**"
+      - "internal/cli/setup_hooks.go"
+      - ".github/workflows/install.yml"
   schedule:
     - cron: "17 6 * * 1"
 
@@ -21,9 +36,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: shellcheck
-        run: shellcheck install.sh
-      - name: Runs under dash
-        run: dash -n install.sh
+        run: shellcheck install.sh uninstall.sh
+      - name: Parses under dash
+        run: |
+          dash -n install.sh
+          dash -n uninstall.sh
 
   unix:
     name: install.sh (${{ matrix.runner }})
@@ -52,6 +69,13 @@ jobs:
           THREADMAN_VERSION: v0.0.0-missing
         run: |
           if sh install.sh; then echo "expected a failure"; exit 1; fi
+      - name: Uninstall it, piped as documented
+        run: |
+          cat uninstall.sh | sh
+          test ! -e "$HOME/.local/bin/threadman"
+      - name: Uninstalling again fails
+        run: |
+          if sh uninstall.sh; then echo "expected a failure"; exit 1; fi
 
   windows:
     name: install.ps1 (${{ matrix.shell }})
@@ -98,3 +122,120 @@ jobs:
           $failed = $false
           try { Get-Content -Raw install.ps1 | Invoke-Expression } catch { $failed = $true }
           if (-not $failed) { throw 'expected a failure' }
+      - name: Uninstall it, piped as documented, and check PATH is cleaned up
+        run: |
+          Get-Content -Raw uninstall.ps1 | Invoke-Expression
+          $dir = Join-Path $env:LOCALAPPDATA 'Programs\threadman'
+          if (Test-Path $dir) { throw "$dir is still there" }
+          if (([Environment]::GetEnvironmentVariable('Path', 'User') -split ';') -contains $dir) { throw "$dir is still on the user PATH" }
+      - name: Uninstalling again fails
+        run: |
+          $failed = $false
+          try { Get-Content -Raw uninstall.ps1 | Invoke-Expression } catch { $failed = $true }
+          if (-not $failed) { throw 'expected a failure' }
+
+  # The released threadman can't remove its own hooks yet, so these build one
+  # from this commit to check the whole uninstall.
+  uninstall-unix:
+    name: uninstall.sh, built from source (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      # The runner context can't be used in a job's env, so set it here.
+      - name: Choose an install folder
+        run: echo "THREADMAN_INSTALL_DIR=$RUNNER_TEMP/tm" >> "$GITHUB_ENV"
+      - name: Build, and set up hooks next to someone else's
+        run: |
+          mkdir -p "$THREADMAN_INSTALL_DIR" "$HOME/.claude" "$HOME/.config/threadman"
+          go build -o "$THREADMAN_INSTALL_DIR/threadman" ./cmd/threadman
+          echo '{"model":"opus","hooks":{"Stop":[{"matcher":"","hooks":[{"type":"command","command":"other"}]}]}}' > "$HOME/.claude/settings.json"
+          echo '{}' > "$HOME/.config/threadman/config.json"
+          "$THREADMAN_INSTALL_DIR/threadman" setup-hooks
+          grep -q threadman "$HOME/.claude/settings.json"
+          test -e "$HOME/.config/opencode/plugins/threadman.ts"
+          test -e "$HOME/.pi/agent/extensions/threadman.ts"
+          test -e "$HOME/.local/share/threadman/threads.db"
+      - name: Uninstall removes the hooks and keeps the database and settings
+        run: |
+          sh uninstall.sh
+          test ! -e "$THREADMAN_INSTALL_DIR/threadman"
+          if grep -q threadman "$HOME/.claude/settings.json"; then echo "claude hook left behind"; exit 1; fi
+          grep -q '"other"' "$HOME/.claude/settings.json"
+          grep -q opus "$HOME/.claude/settings.json"
+          test ! -e "$HOME/.config/opencode/plugins/threadman.ts"
+          if grep -q threadman "$HOME/.config/opencode/opencode.json"; then echo "opencode plugin entry left behind"; exit 1; fi
+          test ! -e "$HOME/.pi/agent/extensions/threadman.ts"
+          test -e "$HOME/.local/share/threadman/threads.db"
+          test -e "$HOME/.config/threadman/config.json"
+      - name: Uninstall with THREADMAN_PURGE deletes them too
+        env:
+          THREADMAN_PURGE: "1"
+        run: |
+          go build -o "$THREADMAN_INSTALL_DIR/threadman" ./cmd/threadman
+          sh uninstall.sh
+          test ! -e "$THREADMAN_INSTALL_DIR/threadman"
+          test ! -e "$HOME/.local/share/threadman"
+          test ! -e "$HOME/.config/threadman"
+
+  uninstall-windows:
+    name: uninstall.ps1, built from source (${{ matrix.shell }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [pwsh, powershell]
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      # The runner context can't be used in a job's env, so set it here.
+      - name: Choose an install folder
+        run: Add-Content -Path $env:GITHUB_ENV -Value "THREADMAN_INSTALL_DIR=$env:RUNNER_TEMP\tm"
+      - name: Build, and set up hooks next to someone else's
+        run: |
+          New-Item -ItemType Directory -Force $env:THREADMAN_INSTALL_DIR, "$env:USERPROFILE\.claude", "$env:USERPROFILE\.config\threadman" | Out-Null
+          go build -o "$env:THREADMAN_INSTALL_DIR\threadman.exe" ./cmd/threadman
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Set-Content "$env:USERPROFILE\.claude\settings.json" '{"model":"opus","hooks":{"Stop":[{"matcher":"","hooks":[{"type":"command","command":"other"}]}]}}'
+          Set-Content "$env:USERPROFILE\.config\threadman\config.json" '{}'
+          & "$env:THREADMAN_INSTALL_DIR\threadman.exe" setup-hooks
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          foreach ($f in '.config\opencode\plugins\threadman.ts', '.pi\agent\extensions\threadman.ts', '.local\share\threadman\threads.db') {
+            if (-not (Test-Path (Join-Path $env:USERPROFILE $f))) { throw "$f was not created" }
+          }
+      - name: Uninstall removes the hooks and keeps the database and settings
+        run: |
+          Get-Content -Raw uninstall.ps1 | Invoke-Expression
+          if (Test-Path "$env:THREADMAN_INSTALL_DIR\threadman.exe") { throw 'program left behind' }
+          $settings = Get-Content -Raw "$env:USERPROFILE\.claude\settings.json"
+          if ($settings -match 'threadman') { throw 'claude hook left behind' }
+          if ($settings -notmatch '"other"' -or $settings -notmatch 'opus') { throw 'other settings were lost' }
+          foreach ($f in '.config\opencode\plugins\threadman.ts', '.pi\agent\extensions\threadman.ts') {
+            if (Test-Path (Join-Path $env:USERPROFILE $f)) { throw "$f left behind" }
+          }
+          if ((Get-Content -Raw "$env:USERPROFILE\.config\opencode\opencode.json") -match 'threadman') { throw 'opencode plugin entry left behind' }
+          foreach ($f in '.local\share\threadman\threads.db', '.config\threadman\config.json') {
+            if (-not (Test-Path (Join-Path $env:USERPROFILE $f))) { throw "$f was deleted" }
+          }
+      - name: Uninstall with THREADMAN_PURGE deletes them too
+        env:
+          THREADMAN_PURGE: "1"
+        run: |
+          New-Item -ItemType Directory -Force $env:THREADMAN_INSTALL_DIR | Out-Null
+          go build -o "$env:THREADMAN_INSTALL_DIR\threadman.exe" ./cmd/threadman
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Get-Content -Raw uninstall.ps1 | Invoke-Expression
+          foreach ($f in '.local\share\threadman', '.config\threadman') {
+            if (Test-Path (Join-Path $env:USERPROFILE $f)) { throw "$f left behind" }
+          }

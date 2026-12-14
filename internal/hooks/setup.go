@@ -30,57 +30,75 @@ func SetupAll() []error {
 	return errs
 }
 
-func SetupClaude() error {
+// Where each tool's hook lives. Setup and Remove share these so that what one
+// writes, the other finds.
+const (
+	claudeHookEvent   = "Stop"
+	claudeHookCommand = "threadman ingest --provider claude"
+)
+
+func claudeSettingsPath() (string, error) {
 	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(home, ".claude", "settings.json"), nil
+}
+
+func opencodePaths() (pluginPath, configPath string, err error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", "", err
+	}
+	dir := filepath.Join(home, ".config", "opencode")
+	return filepath.Join(dir, "plugins", "threadman.ts"), filepath.Join(dir, "opencode.json"), nil
+}
+
+func piExtensionPath() (string, error) {
+	agentDir := os.Getenv("PI_CODING_AGENT_DIR")
+	if agentDir == "" {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return "", err
+		}
+		agentDir = filepath.Join(home, ".pi", "agent")
+	}
+	return filepath.Join(agentDir, "extensions", "threadman.ts"), nil
+}
+
+func SetupClaude() error {
+	path, err := claudeSettingsPath()
 	if err != nil {
 		return err
 	}
-	return mergeCommandHook(
-		filepath.Join(home, ".claude", "settings.json"),
-		"Stop",
-		"threadman ingest --provider claude",
-	)
+	return mergeCommandHook(path, claudeHookEvent, claudeHookCommand)
 }
 
 func SetupOpencode() error {
-	home, err := os.UserHomeDir()
+	pluginPath, configPath, err := opencodePaths()
 	if err != nil {
 		return err
 	}
-
-	pluginDir := filepath.Join(home, ".config", "opencode", "plugins")
-	if err := os.MkdirAll(pluginDir, 0700); err != nil {
+	if err := os.MkdirAll(filepath.Dir(pluginPath), 0700); err != nil {
 		return fmt.Errorf("create opencode plugins dir: %w", err)
 	}
-
-	pluginPath := filepath.Join(pluginDir, "threadman.ts")
 	if err := os.WriteFile(pluginPath, []byte(opencodePluginSrc), 0600); err != nil {
 		return fmt.Errorf("write opencode plugin: %w", err)
 	}
-
-	return mergeOpencodePlugin(
-		filepath.Join(home, ".config", "opencode", "opencode.json"),
-		pluginPath,
-	)
+	return mergeOpencodePlugin(configPath, pluginPath)
 }
 
 // SetupPi installs a global pi extension. pi auto-discovers extensions in
 // <agent dir>/extensions, so there is no config file to merge into.
 func SetupPi() error {
-	agentDir := os.Getenv("PI_CODING_AGENT_DIR")
-	if agentDir == "" {
-		home, err := os.UserHomeDir()
-		if err != nil {
-			return err
-		}
-		agentDir = filepath.Join(home, ".pi", "agent")
+	path, err := piExtensionPath()
+	if err != nil {
+		return err
 	}
-
-	extDir := filepath.Join(agentDir, "extensions")
-	if err := os.MkdirAll(extDir, 0700); err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 		return fmt.Errorf("create pi extensions dir: %w", err)
 	}
-	if err := os.WriteFile(filepath.Join(extDir, "threadman.ts"), []byte(piExtensionSrc), 0600); err != nil {
+	if err := os.WriteFile(path, []byte(piExtensionSrc), 0600); err != nil {
 		return fmt.Errorf("write pi extension: %w", err)
 	}
 	return nil
