@@ -17,6 +17,28 @@ threadman is a terminal app for the conversations your AI coding tools keep on d
 
 ## Installation
 
+### Install script
+
+On Linux and macOS:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/zuhailkhan/threadman/master/install.sh | sh
+```
+
+On Windows, in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/zuhailkhan/threadman/master/install.ps1 | iex
+```
+
+Each script downloads the latest release for your platform, checks it against the release's SHA-256 sums and installs it: to `~/.local/bin` on Linux and macOS, and to `%LOCALAPPDATA%\Programs\threadman` on Windows, which it adds to your user `PATH`. Run the same command again to update.
+
+| Variable | Effect |
+|----------|--------|
+| `THREADMAN_VERSION` | Install this release, such as `v0.3.0`, instead of the latest |
+| `THREADMAN_INSTALL_DIR` | Install to this folder instead |
+| `THREADMAN_NO_MODIFY_PATH=1` | Windows only: leave `PATH` alone |
+
 ### Download a binary
 
 Prebuilt binaries for Linux (amd64, arm64), macOS (Apple Silicon, Intel) and Windows (amd64) are on the [releases page](https://github.com/zuhailkhan/threadman/releases). Download the archive for your platform, extract it, and put `threadman` somewhere on your `PATH`. On Windows you can also download the bare `.exe` instead of the zip. Check it with `threadman --version`. Each release has a `checksums.txt` with SHA-256 sums.
