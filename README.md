@@ -1,5 +1,10 @@
 # threadman
 
+[![Release](https://img.shields.io/github/v/release/zuhailkhan/threadman)](https://github.com/zuhailkhan/threadman/releases/latest)
+[![CI](https://github.com/zuhailkhan/threadman/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/zuhailkhan/threadman/actions/workflows/ci.yml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/zuhailkhan/threadman.svg)](https://pkg.go.dev/github.com/zuhailkhan/threadman)
+[![License](https://img.shields.io/github/license/zuhailkhan/threadman)](LICENSE)
+
 Move a coding conversation between Claude Code, Codex, OpenCode and pi, and back again. It stays one conversation: each tool keeps a single session and is sent only the messages it missed.
 
 threadman is a terminal app for the conversations your AI coding tools keep on disk. It lists every thread from Claude Code, Codex, OpenCode, pi and Antigravity in one place, searches them, and hands any of them to another tool as a native session.
