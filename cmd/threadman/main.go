@@ -1,3 +1,15 @@
+// Command threadman is a terminal app for the conversations AI coding tools
+// keep on disk. It lists and searches threads from Claude Code, Codex,
+// OpenCode, pi and Antigravity, hands a conversation from one tool to another
+// as a native session, and merges several threads into one.
+//
+// Install it with:
+//
+//	go install github.com/zuhailkhan/threadman/cmd/threadman@latest
+//
+// Run threadman with no arguments for the interactive interface, or
+// threadman --help for the commands. The full documentation is at
+// https://github.com/zuhailkhan/threadman.
 package main
 
 import (
